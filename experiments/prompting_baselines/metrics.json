@@ -1,0 +1,26 @@
+{
+  "question_only": {
+    "accuracy": 0.0,
+    "format_rate": 0.18271417740712662,
+    "correct_and_formatted": 0,
+    "formatted_but_wrong": 241,
+    "unformatted": 1078,
+    "truncated": 638
+  },
+  "r1_zero": {
+    "accuracy": 0.001516300227445034,
+    "format_rate": 0.6338134950720242,
+    "correct_and_formatted": 2,
+    "formatted_but_wrong": 834,
+    "unformatted": 483,
+    "truncated": 19
+  },
+  "r1_zero_three_shot": {
+    "accuracy": 0.18498862774829417,
+    "format_rate": 0.9211523881728583,
+    "correct_and_formatted": 244,
+    "formatted_but_wrong": 971,
+    "unformatted": 104,
+    "truncated": 4
+  }
+}
