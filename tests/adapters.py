@@ -99,7 +99,17 @@ def run_get_response_log_probs(
                 entropy for each position (present only if
                 return_token_entropy=True).
     """
-    raise NotImplementedError
+    outputs = model(input_ids) # [batch_size, seq_len, vocab_size]
+    logits = outputs.logits
+    vocab_log_probs = logits.log_softmax(dim=-1) # log p(v)
+    log_probs = vocab_log_probs.gather(dim=-1, index=labels.unsqueeze(dim=-1)).squeeze(dim=-1) # [batch_size, seq_len]
+
+    if return_token_entropy:
+        vocab_probs = vocab_log_probs.exp() # p(v)
+        token_entropy = -(vocab_log_probs * vocab_probs).sum(dim=-1)
+        return { "log_probs": log_probs, "token_entropy": token_entropy }
+
+    return { "log_probs": log_probs }
 
 
 def run_compute_rollout_rewards(
