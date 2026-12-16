@@ -1,4 +1,4 @@
-from typing import Callable
+from typing import Callable, Literal
 
 import torch
 
@@ -20,3 +20,32 @@ def compute_rollout_rewards(
     }
 
     return raw_rewards, metadata
+
+
+def compute_group_normalized_rewards(
+    raw_rewards: torch.Tensor,
+    group_size: int,
+    baseline: Literal["mean", "none"] = "mean",
+    advantage_eps: float = 1e-6,
+    advantage_normalizer: Literal["std", "none", "mean"] = "std",
+):
+    grouped = raw_rewards.reshape(-1, group_size)
+    means = grouped.mean(dim=-1, keepdim=True)
+
+    advantages = grouped - means if baseline == "mean" else grouped
+
+    if advantage_normalizer == "std":
+        stds = grouped.std(dim=-1, keepdim=True)
+        advantages /= stds + advantage_eps
+    elif advantage_normalizer == "mean":
+        advantages /= means + advantage_eps
+
+    metadata = {
+        "mean_reward": raw_rewards.mean().item(),
+        "std_reward": raw_rewards.std().item(),
+        "max_reward": raw_rewards.max().item(),
+        "min_reward": raw_rewards.min().item(),
+        "mean_group_std": grouped.std(dim=-1).mean().item(),
+    }
+
+    return advantages.reshape(-1), metadata
