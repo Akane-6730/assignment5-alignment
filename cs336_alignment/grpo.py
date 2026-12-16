@@ -36,9 +36,9 @@ def compute_group_normalized_rewards(
 
     if advantage_normalizer == "std":
         stds = grouped.std(dim=-1, keepdim=True)
-        advantages /= stds + advantage_eps
+        advantages = advantages / (stds + advantage_eps)
     elif advantage_normalizer == "mean":
-        advantages /= means + advantage_eps
+        advantages = advantages / (means + advantage_eps)
 
     metadata = {
         "mean_reward": raw_rewards.mean().item(),
@@ -49,3 +49,33 @@ def compute_group_normalized_rewards(
     }
 
     return advantages.reshape(-1), metadata
+
+
+def compute_policy_gradient_loss(
+    raw_rewards_or_advantages: torch.Tensor,
+    policy_log_probs: torch.Tensor,
+    importance_reweighting_method: Literal["none", "noclip", "grpo", "gspo"] = "none",
+    old_log_probs: torch.Tensor | None = None,
+    cliprange: float | None = None,
+    response_mask: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    metadata = {}
+    if importance_reweighting_method == "none":
+        loss = -policy_log_probs * raw_rewards_or_advantages.reshape(-1, 1)
+        return loss, metadata
+
+
+def aggregate_loss_across_microbatch(
+    per_token_policy_gradient_loss: torch.Tensor,  # [batch_size, seq_len]
+    mask: torch.Tensor,  # [batch_size, seq_len]
+    loss_normalization: Literal["sequence", "constant"] = "sequence",
+    normalization_constant: int | None = None,
+) -> torch.Tensor:
+    masked_loss = per_token_policy_gradient_loss * mask
+
+    if loss_normalization == "sequence":
+        lens = mask.sum(dim=-1)  # [batch_size]
+        seq_loss = masked_loss.sum(dim=-1)  # [batch_size]
+        return (seq_loss / lens).mean()
+
+    return masked_loss.sum() / normalization_constant
