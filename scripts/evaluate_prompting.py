@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from cs336_alignment.data.gsm8k import load_gsm8k
 from cs336_alignment.drgrpo_grader import question_only_reward_fn, r1_zero_reward_fn
 from cs336_alignment.vllm_utils import VLLMServer
 
@@ -49,20 +50,6 @@ PROMPT_CONFIGS = {
         stop=["</answer>"],
     ),
 }
-
-
-def load_gsm8k(path):
-    examples = []
-    with path.open(encoding="utf-8") as f:
-        for line in f:
-            row = json.loads(line)
-            examples.append(
-                {
-                    "question": row["question"],
-                    "ground_truth": row["answer"].rsplit("####", 1)[-1].strip(),
-                }
-            )
-    return examples
 
 
 def summarize(rows):
